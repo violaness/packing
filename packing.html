@@ -601,7 +601,7 @@ function renderTripByCategory(t){
   }
   let html = "";
   order.forEach(catName=>{
-    const items = cats[catName];
+    const items = azByName(cats[catName]);
     const collapsed = t.collapsed && t.collapsed.includes(catName);
     const don = items.filter(i=>i.state==="packed").length;
     html += `<div class="cat">
@@ -621,7 +621,7 @@ function renderTripByCategory(t){
 function renderTripFiltered(t, filter){
   const map = {buy:"buy", wash:"wash", ready:"none", packed:"packed"};
   const st = map[filter];
-  const items = t.items.filter(i=>i.state===st);
+  const items = azByName(t.items.filter(i=>i.state===st));
   if(items.length===0){
     return `<div class="empty"><div class="big">✨</div><div>Nothing here.</div></div>`;
   }
@@ -849,7 +849,7 @@ function renderMasterBody(returnOnly){
   const q = masterSearch.trim().toLowerCase();
   let html = "";
   m.forEach(cat=>{
-    let items = cat.items;
+    let items = azByName(cat.items);
     if(q) items = items.filter(i=>i.name.toLowerCase().includes(q));
     if(q && items.length===0) return;
     html += `<div class="cat">
@@ -1051,8 +1051,7 @@ function renderItemPicker(){
   const m = getMaster();
   let body = "";
   m.forEach(c=>{
-    // favourites float to top within each category
-    const items = [...c.items].sort((a,b)=> (b.fav?1:0)-(a.fav?1:0));
+    const items = azByName(c.items);
     body += `<div class="cat">
       <div class="cat-head"><span class="cat-name">${esc(c.name)}</span>
         <button class="btn small ghost" onclick="pickAll('${c.id}')">All</button></div>
@@ -1079,7 +1078,7 @@ function togglePick(key){
   // re-render just the picker body
   const m=getMaster(); let body="";
   m.forEach(c=>{
-    const items=[...c.items].sort((a,b)=>(b.fav?1:0)-(a.fav?1:0));
+    const items=azByName(c.items);
     body+=`<div class="cat"><div class="cat-head"><span class="cat-name">${esc(c.name)}</span>
       <button class="btn small ghost" onclick="pickAll('${c.id}')">All</button></div><div class="cat-body">
       ${items.map(i=>{const k=c.id+"::"+i.id;const on=draftSelected.has(k);
@@ -1136,7 +1135,7 @@ function renderAddBody(tripId,returnOnly){
   const q=addSearch.trim().toLowerCase();
   let body="";
   m.forEach(c=>{
-    let items=[...c.items].sort((a,b)=>(b.fav?1:0)-(a.fav?1:0));
+    let items=azByName(c.items);
     if(q) items=items.filter(i=>i.name.toLowerCase().includes(q));
     if(q && items.length===0) return;
     body+=`<div class="cat"><div class="cat-head"><span class="cat-name">${esc(c.name)}</span></div><div class="cat-body">
@@ -1414,6 +1413,8 @@ function showToast(msg){
   toastTimer=setTimeout(()=>{ if(t)t.remove(); },2200);
 }
 function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+// Sort a copy of an item array A–Z by name (case-insensitive, British locale).
+function azByName(arr){ return [...arr].sort((a,b)=> a.name.localeCompare(b.name, 'en-GB', {sensitivity:'base'})); }
 
 /* ============================================================
    INIT
