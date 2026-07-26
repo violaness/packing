@@ -208,6 +208,11 @@
     -webkit-touch-callout:none;
   }
   .item:active{background:var(--paper-warm);}
+  .item .tapzone{
+    display:flex;align-items:center;gap:10px;
+    flex:1;min-width:0;
+    touch-action:manipulation;
+  }
   .item .state{
     width:40px;height:40px;flex-shrink:0;border-radius:10px;
     display:flex;align-items:center;justify-content:center;
@@ -222,7 +227,7 @@
   }
   .item .star{font-size:1.1em;opacity:.35;width:30px;text-align:center;}
   .item .star.on{opacity:1;}
-  .item .kebab{font-size:1.2em;padding:4px 8px;opacity:.5;}
+  .item .kebab{font-size:1.2em;padding:8px 10px;opacity:.6;flex-shrink:0;min-width:40px;min-height:40px;touch-action:manipulation;}
 
   /* ---------- Progress bar ---------- */
   .progress-wrap{margin:4px 0 14px;}
@@ -385,6 +390,7 @@ let view = "home";        // "home" | "trip" | "master"
 let currentTripId = null;
 let tripFilter = "all";   // all | buy | wash | ready | packed | last
 let masterSearch = "";
+let addSearch = "";       // search term within the Add-items picker
 
 /* ============================================================
    SETTINGS: text scale + dark
@@ -625,17 +631,18 @@ function renderTripFiltered(t, filter){
 }
 
 function tripItemHTML(tripId,i){
-  return `<div class="item ${i.state==='packed'?'packed':''}" id="it-${i.id}"
+  return `<div class="item ${i.state==='packed'?'packed':''}" id="it-${i.id}">
+    <div class="tapzone"
       onpointerdown="itemPointerDown(event,'${tripId}','${i.id}')"
       onpointerup="itemPointerUp(event,'${tripId}','${i.id}')"
-      onpointercancel="itemPointerCancel(event)"
-      onpointerleave="itemPointerCancel(event)">
-    <button class="state">${STATE_ICON[i.state]}</button>
-    <div class="txt">
-      <div class="nm">${esc(i.name)}</div>
+      onpointercancel="itemPointerCancel(event)">
+      <button class="state">${STATE_ICON[i.state]}</button>
+      <div class="txt">
+        <div class="nm">${esc(i.name)}</div>
+      </div>
     </div>
     ${i.qty?`<span class="qty">× ${i.qty}</span>`:''}
-    <button class="kebab" onpointerdown="event.stopPropagation()" onclick="itemMenu('${tripId}','${i.id}')">⋮</button>
+    <button class="kebab" onclick="itemMenu('${tripId}','${i.id}')">⋮</button>
   </div>`;
 }
 
@@ -1105,31 +1112,51 @@ function finishNewTrip(){
 
 /* ---------- Add items to existing trip ---------- */
 function addTripItems(tripId){
-  const t=getTrips().find(x=>x.id===tripId);
-  const m=getMaster();
-  const existingNames=new Set(t.items.map(i=>i.name.toLowerCase()));
+  addSearch="";
   draftSelected=new Set();
-  let body="";
-  m.forEach(c=>{
-    const items=[...c.items].sort((a,b)=>(b.fav?1:0)-(a.fav?1:0));
-    body+=`<div class="cat"><div class="cat-head"><span class="cat-name">${esc(c.name)}</span></div><div class="cat-body">
-      ${items.map(i=>{
-        const has=existingNames.has(i.name.toLowerCase());
-        const k=c.id+"::"+i.id;
-        return `<div class="item" ${has?'':`onclick="togglePickAdd('${k}')"`} style="${has?'opacity:.4':''}">
-          <button class="state">${has?'✓':'⬜'}</button>
-          <div class="txt"><div class="nm">${i.fav?'★ ':''}${esc(i.name)}${has?' (added)':''}</div></div></div>`;
-      }).join('')}</div></div>`;
-  });
   openModal(`
     <h2>Add items<button class="x" onclick="closeModal()">✕</button></h2>
-    <div id="pickBody">${body}</div>
+    <div class="searchbar">
+      <span class="mag">🔍</span>
+      <input type="text" id="addSearch" placeholder="Search items" value=""
+        oninput="addSearch=this.value; renderAddBody('${tripId}')">
+    </div>
+    <div id="pickBody">${renderAddBody(tripId,true)}</div>
     <div class="add-inline" style="margin-top:8px">
       <input type="text" id="customItem" placeholder="Or add a trip-only item">
       <button class="btn small" onclick="addCustomToTrip('${tripId}')">Add</button>
     </div>
     <button class="btn green wide" style="margin-top:10px" onclick="commitAddItems('${tripId}')">Done</button>
   `);
+}
+function renderAddBody(tripId,returnOnly){
+  const t=getTrips().find(x=>x.id===tripId);
+  const m=getMaster();
+  const existingNames=new Set(t.items.map(i=>i.name.toLowerCase()));
+  const q=addSearch.trim().toLowerCase();
+  let body="";
+  m.forEach(c=>{
+    let items=[...c.items].sort((a,b)=>(b.fav?1:0)-(a.fav?1:0));
+    if(q) items=items.filter(i=>i.name.toLowerCase().includes(q));
+    if(q && items.length===0) return;
+    body+=`<div class="cat"><div class="cat-head"><span class="cat-name">${esc(c.name)}</span></div><div class="cat-body">
+      ${items.map(i=>{
+        const has=existingNames.has(i.name.toLowerCase());
+        const k=c.id+"::"+i.id;
+        const on=draftSelected.has(k);
+        return `<div class="item" ${has?'':`onclick="togglePickAdd('${k}')"`} style="${has?'opacity:.4':''}">
+          <button class="state">${has?'✓':(on?'✅':'⬜')}</button>
+          <div class="txt"><div class="nm">${i.fav?'★ ':''}${esc(i.name)}${has?' (added)':''}</div></div></div>`;
+      }).join('')}</div></div>`;
+  });
+  if(q && body===""){
+    body=`<div class="empty" style="padding:24px"><div class="muted">No matches. Use the box below to add "${esc(addSearch.trim())}" as a trip-only item.</div></div>`;
+  }
+  if(!returnOnly){
+    document.getElementById("pickBody").innerHTML=body;
+    return;
+  }
+  return body;
 }
 function togglePickAdd(key){
   if(draftSelected.has(key)) draftSelected.delete(key); else draftSelected.add(key);
