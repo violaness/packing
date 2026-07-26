@@ -152,6 +152,12 @@
   .btn.wide{width:100%;}
   .btn.small{min-height:40px;padding:8px 12px;font-size:.9em;}
   .btn-row{display:flex;gap:10px;flex-wrap:wrap;}
+  .tpl-row{display:flex;gap:8px;align-items:stretch;margin-bottom:8px;}
+  .tpl-edit{
+    background:var(--paper-warm);border-radius:12px;
+    width:48px;flex-shrink:0;font-size:1.1em;color:var(--ink);
+    display:flex;align-items:center;justify-content:center;
+  }
 
   /* ---------- FAB ---------- */
   .fab{
@@ -171,9 +177,13 @@
     background:var(--card);min-height:48px;
   }
   textarea{min-height:70px;resize:vertical;}
-  .row2{display:flex;gap:10px;}
-  .row2>*{flex:1 1 0;min-width:0;}
-  .row2 input{width:100%;min-width:0;}
+  .row2{display:flex;gap:10px;flex-wrap:wrap;}
+  .row2>*{flex:1 1 140px;min-width:0;}
+  .row2 input{width:100%;min-width:0;box-sizing:border-box;}
+  .row2 input[type=date]{
+    -webkit-appearance:none;appearance:none;
+    max-width:100%;min-width:0;
+  }
 
   /* ---------- Categories & items ---------- */
   .cat{margin-bottom:12px;background:var(--card);border-radius:16px;box-shadow:0 2px 10px var(--shadow);overflow:hidden;}
@@ -298,7 +308,8 @@
 const K_MASTER   = "pk_master_v1";   // master category/item template
 const K_TRIPS    = "pk_trips_v1";    // array of trips (each snapshots items)
 const K_SETTINGS = "pk_settings_v1"; // textScale, dark, etc.
-const BACKUP_KEYS = [K_MASTER, K_TRIPS, K_SETTINGS];
+const K_TEMPLATES= "pk_templates_v1";// editable packing templates
+const BACKUP_KEYS = [K_MASTER, K_TRIPS, K_SETTINGS, K_TEMPLATES];
 
 /* ---------- State cycle ---------- */
 const STATES = ["none","wash","buy","packed"];
@@ -316,8 +327,8 @@ const DEFAULT_MASTER = [
   {name:"Miscellaneous", items:["Sunglasses","Water bottle","Snacks","Book","Notebook"]}
 ];
 
-/* ---------- Templates (names must match master items) ---------- */
-const TEMPLATES = {
+/* ---------- Default templates (seed only; stored copy is editable) ---------- */
+const DEFAULT_TEMPLATES = {
   "Weekend Away":["T-shirts","Trousers","Pyjamas","Socks","Underwear","Toothbrush","Toothpaste","Deodorant","Phone","Charger","Wallet","Keys","Book"],
   "One Week Holiday":["T-shirts","Trousers","Shorts","Jumpers","Pyjamas","Socks","Underwear","Coat","Toothbrush","Toothpaste","Shampoo","Conditioner","Deodorant","Moisturiser","Phone","Charger","Power bank","Wallet","Keys","Sunglasses","Book"],
   "Concert Weekend":["Trousers","Jumpers","Pyjamas","Socks","Underwear","Toothbrush","Toothpaste","Deodorant","Phone","Charger","Wallet","Keys","Viola","Bow","Rosin","Shoulder rest","Music","Pencil","Mute","Spare strings"],
@@ -352,6 +363,17 @@ function getTrips(){ return load(K_TRIPS, []); }
 function setTrips(t){ save(K_TRIPS, t); }
 function getSettings(){ return load(K_SETTINGS, {scale:1, dark:false}); }
 function setSettings(s){ save(K_SETTINGS, s); }
+function getTemplates(){
+  let t = load(K_TEMPLATES, null);
+  if(!t){
+    t = Object.keys(DEFAULT_TEMPLATES).map(name => ({
+      id: uid(), name: name, items: DEFAULT_TEMPLATES[name].slice()
+    }));
+    save(K_TEMPLATES, t);
+  }
+  return t;
+}
+function setTemplates(t){ save(K_TEMPLATES, t); }
 
 /* ============================================================
    VIEW STATE
@@ -861,8 +883,15 @@ function saveCategoryName(catId){
 function delCategory(catId){
   const m=getMaster();
   const c=m.find(x=>x.id===catId);
-  if(c.items.length && !confirm(`Delete "${c.name}" and its ${c.items.length} items from the master list? Existing trips are not affected.`)) return;
-  const idx=m.findIndex(x=>x.id===catId); m.splice(idx,1); setMaster(m); closeModal(); render();
+  const doDelete=()=>{
+    const mm=getMaster();
+    const idx=mm.findIndex(x=>x.id===catId); mm.splice(idx,1); setMaster(mm); closeModal(); render();
+  };
+  if(c.items.length){
+    askConfirm(`Delete "${c.name}" and its ${c.items.length} items from the master list? Existing trips are not affected.`, doDelete);
+  } else {
+    doDelete();
+  }
 }
 
 /* ============================================================
@@ -1071,7 +1100,7 @@ function commitAddItems(tripId){
    TEMPLATES & DUPLICATE
    ============================================================ */
 function openTemplatePicker(){
-  const names=Object.keys(TEMPLATES);
+  const templates=getTemplates();
   const trips=getTrips();
   let dup="";
   if(trips.length){
@@ -1079,20 +1108,88 @@ function openTemplatePicker(){
       ${trips.map(t=>`<button class="btn ghost wide" style="margin-bottom:8px;justify-content:flex-start"
         onclick="duplicateTrip('${t.id}')">⧉ ${esc(t.name)}</button>`).join('')}`;
   }
+  const tplRows = templates.map(tp=>`
+    <div class="tpl-row">
+      <button class="btn ghost" style="flex:1;justify-content:flex-start;margin:0"
+        onclick="startFromTemplate('${tp.id}')">▦ ${esc(tp.name)}</button>
+      <button class="tpl-edit" onclick="editTemplate('${tp.id}')" aria-label="Edit template">✎</button>
+    </div>`).join('');
   openModal(`
     <h2>Start from…<button class="x" onclick="closeModal()">✕</button></h2>
     <div class="section-title muted" style="font-size:.95em;margin-top:0">Templates</div>
-    ${names.map(n=>`<button class="btn ghost wide" style="margin-bottom:8px;justify-content:flex-start"
-      onclick="startFromTemplate('${esc(n)}')">▦ ${esc(n)}</button>`).join('')}
-    <button class="btn ghost wide" style="margin-bottom:8px;justify-content:flex-start"
+    ${tplRows}
+    <button class="btn ghost wide" style="margin:8px 0;justify-content:flex-start"
       onclick="closeModal();newTrip('fav')">★ My favourites only</button>
+    <button class="btn ghost wide" style="margin-bottom:8px;justify-content:flex-start"
+      onclick="newTemplate()">＋ New template</button>
     ${dup}
   `);
 }
-function startFromTemplate(name){
+function startFromTemplate(id){
+  const tp=getTemplates().find(x=>x.id===id);
   window._newTripData=null;
   closeModal();
-  newTrip(TEMPLATES[name]||[]);
+  newTrip(tp ? tp.items.slice() : []);
+}
+function editTemplate(id){
+  const tp=getTemplates().find(x=>x.id===id);
+  const master=getMaster();
+  // build a checkable list of all master items, ticked if in this template
+  const inTpl = new Set(tp.items.map(x=>x.toLowerCase()));
+  let body="";
+  master.forEach(c=>{
+    body+=`<div class="cat"><div class="cat-head"><span class="cat-name">${esc(c.name)}</span></div><div class="cat-body">
+      ${c.items.map(i=>{
+        const on=inTpl.has(i.name.toLowerCase());
+        return `<div class="item" onclick="toggleTplItem(this,'${esc(i.name)}')" data-name="${esc(i.name)}" data-on="${on?'1':''}">
+          <button class="state">${on?'✅':'⬜'}</button>
+          <div class="txt"><div class="nm">${esc(i.name)}</div></div></div>`;
+      }).join('')}
+    </div></div>`;
+  });
+  openModal(`
+    <h2>Edit template<button class="x" onclick="closeModal()">✕</button></h2>
+    <label class="field"><span class="lab">Template name</span>
+      <input type="text" id="tplName" value="${esc(tp.name)}"></label>
+    <div class="muted" style="font-size:.85em;margin-bottom:10px">Tick the items this template should pre-select.</div>
+    <div id="tplItems">${body}</div>
+    <div class="btn-row" style="margin-top:6px">
+      <button class="btn green" onclick="saveTemplate('${id}')">Save</button>
+      <button class="btn ghost" onclick="deleteTemplate('${id}')">Delete template</button>
+    </div>
+  `);
+}
+function toggleTplItem(el,name){
+  const on = el.dataset.on ? "" : "1";
+  el.dataset.on = on;
+  el.querySelector(".state").textContent = on ? "✅" : "⬜";
+}
+function saveTemplate(id){
+  const name=document.getElementById("tplName").value.trim();
+  const picked=[...document.querySelectorAll('#tplItems .item')]
+    .filter(el=>el.dataset.on)
+    .map(el=>el.dataset.name);
+  const templates=getTemplates();
+  const tp=templates.find(x=>x.id===id);
+  if(name) tp.name=name;
+  tp.items=picked;
+  setTemplates(templates);
+  closeModal(); openTemplatePicker();
+}
+function deleteTemplate(id){
+  const templates=getTemplates();
+  const tp=templates.find(x=>x.id===id);
+  askConfirm(`Delete the "${tp.name}" template? Trips already made from it are not affected.`, ()=>{
+    setTemplates(getTemplates().filter(x=>x.id!==id));
+    closeModal(); openTemplatePicker();
+  });
+}
+function newTemplate(){
+  const templates=getTemplates();
+  const tp={id:uid(), name:"New template", items:[]};
+  templates.push(tp);
+  setTemplates(templates);
+  editTemplate(tp.id);
 }
 function duplicateTrip(tripId){
   const t=getTrips().find(x=>x.id===tripId);
@@ -1178,9 +1275,10 @@ function doRestore(e){
 }
 function deleteTrip(tripId){
   const t=getTrips().find(x=>x.id===tripId);
-  if(!confirm(`Delete "${t.name}"? This can't be undone.`)) return;
-  let trips=getTrips(); trips=trips.filter(x=>x.id!==tripId); setTrips(trips);
-  closeModal(); goHome();
+  askConfirm(`Delete "${t.name}"? This can't be undone.`, ()=>{
+    setTrips(getTrips().filter(x=>x.id!==tripId));
+    closeModal(); goHome();
+  });
 }
 
 /* ============================================================
@@ -1195,6 +1293,27 @@ function openModal(html){
   document.body.appendChild(back);
 }
 function closeModal(){ const m=document.getElementById("modalBack"); if(m) m.remove(); }
+
+// iOS home-screen web apps block the native confirm() dialog, so use our own.
+let _confirmCb=null;
+function askConfirm(message, onYes, yesLabel){
+  _confirmCb=onYes;
+  const back=document.createElement("div");
+  back.className="modal-back"; back.id="confirmBack";
+  back.style.zIndex="150";
+  back.style.alignItems="center";
+  back.onclick=(e)=>{ if(e.target===back) closeConfirm(); };
+  back.innerHTML=`<div class="modal" style="max-width:420px;border-radius:20px;margin:0 16px">
+    <div style="font-size:1.05em;margin-bottom:18px;line-height:1.4">${esc(message)}</div>
+    <div class="btn-row">
+      <button class="btn green" onclick="confirmYes()">${esc(yesLabel||'Delete')}</button>
+      <button class="btn ghost" onclick="closeConfirm()">Cancel</button>
+    </div>
+  </div>`;
+  document.body.appendChild(back);
+}
+function closeConfirm(){ const m=document.getElementById("confirmBack"); if(m) m.remove(); _confirmCb=null; }
+function confirmYes(){ const cb=_confirmCb; closeConfirm(); if(cb) cb(); }
 
 let toastTimer=null;
 function showToast(msg){
