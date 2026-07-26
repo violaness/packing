@@ -1,0 +1,1217 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Packing">
+<title>Packing Companion</title>
+<link id="favicon" rel="icon" href="">
+<link id="apple-icon" rel="apple-touch-icon" href="">
+<script>
+(function () {
+  var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">' +
+    '<rect width="512" height="512" rx="112" fill="#2F5C1A"/>' +
+    '<rect x="196" y="116" width="120" height="68" rx="24" fill="none" stroke="#FBF9F3" stroke-width="24"/>' +
+    '<rect x="116" y="168" width="280" height="248" rx="34" fill="#FBF9F3"/>' +
+    '<rect x="150" y="202" width="212" height="180" rx="16" fill="#2F5C1A"/>' +
+    '<rect x="212" y="168" width="26" height="248" fill="#2F5C1A"/>' +
+    '<rect x="274" y="168" width="26" height="248" fill="#2F5C1A"/>' +
+    '<rect x="204" y="272" width="42" height="42" rx="8" fill="#8AB640"/>' +
+    '<rect x="266" y="272" width="42" height="42" rx="8" fill="#8AB640"/>' +
+    '</svg>';
+  var svgUrl = "data:image/svg+xml;base64," + btoa(svg);
+  var img = new Image();
+  img.onload = function () {
+    var canvas = document.createElement("canvas");
+    canvas.width = 180;
+    canvas.height = 180;
+    canvas.getContext("2d").drawImage(img, 0, 0, 180, 180);
+    var pngUrl = canvas.toDataURL("image/png");
+    document.getElementById("favicon").setAttribute("href", pngUrl);
+    document.getElementById("apple-icon").setAttribute("href", pngUrl);
+  };
+  img.src = svgUrl;
+})();
+</script>
+<link href="https://fonts.googleapis.com/css2?family=Special+Elite&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#05270B;
+    --forest:#2F5C1A;
+    --bright:#8AB640;
+    --steel:#29789E;
+    --sky:#46C6E5;
+    /* pastel versions of the same hues — softer, for large fills */
+    --forest-soft:#CBDCC0;
+    --bright-soft:#DCE8C4;
+    --steel-soft:#C3DBE6;
+    --sky-soft:#D4F0F7;
+    --forest-mid:#7FA968;
+    --paper:#FBF9F3;
+    --card:#FFFFFF;
+    --paper-warm:#F3EEE2;
+    --shadow:rgba(5,39,11,.12);
+    --scale:1;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:'Special Elite',monospace;
+    background:var(--paper);
+    color:var(--ink);
+    font-size:calc(17px * var(--scale));
+    line-height:1.5;
+    -webkit-text-size-adjust:100%;
+    padding-bottom:90px;
+    min-height:100vh;
+  }
+  body.dark{
+    --paper:#161c15;
+    --card:#1f281d;
+    --paper-warm:#232d20;
+    --ink:#E8EDE4;
+    --shadow:rgba(0,0,0,.4);
+    --forest-soft:#3c5230;
+    --bright-soft:#47592f;
+    --steel-soft:#2e4a55;
+    --sky-soft:#2b4750;
+    --forest-mid:#5c7a48;
+  }
+  button{font-family:inherit;font-size:inherit;color:inherit;cursor:pointer;border:none;background:none;}
+  input,textarea,select{font-family:inherit;font-size:inherit;color:var(--ink);background:var(--card);}
+  h1,h2,h3{font-weight:normal;margin:0;}
+
+  /* ---------- Top bar ---------- */
+  .topbar{
+    position:sticky;top:0;z-index:50;
+    background:var(--forest-mid);color:var(--ink);
+    padding:calc(env(safe-area-inset-top) + 10px) 14px 10px;
+    display:flex;align-items:center;gap:10px;
+    box-shadow:0 2px 8px var(--shadow);
+  }
+  .topbar h1{font-size:1.25em;flex:1;letter-spacing:.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .topbar .back{font-size:1.5em;padding:2px 8px;line-height:1;color:var(--ink);}
+  .textsize{display:flex;gap:4px;}
+  .textsize button{
+    background:rgba(5,39,11,.14);border-radius:8px;
+    width:36px;height:36px;font-size:1em;color:var(--ink);
+    display:flex;align-items:center;justify-content:center;
+  }
+  .iconbtn{
+    background:rgba(5,39,11,.14);border-radius:8px;
+    width:36px;height:36px;font-size:1.1em;color:var(--ink);
+    display:flex;align-items:center;justify-content:center;
+  }
+
+  /* ---------- Layout ---------- */
+  .wrap{max-width:760px;margin:0 auto;padding:14px;}
+  .card{
+    background:var(--card);border-radius:16px;
+    box-shadow:0 2px 10px var(--shadow);
+    padding:14px;margin-bottom:14px;
+  }
+  .muted{opacity:.6;}
+  .center{text-align:center;}
+
+  /* ---------- Trip cards ---------- */
+  .trip-card{
+    display:flex;align-items:center;gap:12px;
+    padding:16px;margin-bottom:12px;
+    background:var(--card);border-radius:16px;
+    box-shadow:0 2px 10px var(--shadow);
+    border-left:8px solid var(--steel-soft);
+  }
+  .trip-card.done{border-left-color:var(--bright-soft);opacity:.85;}
+  .trip-card .info{flex:1;min-width:0;}
+  .trip-card .name{font-size:1.15em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .trip-card .sub{font-size:.82em;opacity:.65;margin-top:2px;}
+  .trip-card .countdown{
+    display:inline-block;font-size:.8em;margin-top:4px;
+    background:var(--sky-soft);color:var(--ink);
+    padding:2px 10px;border-radius:20px;
+  }
+  .ring{position:relative;width:52px;height:52px;flex-shrink:0;}
+  .ring svg{transform:rotate(-90deg);}
+  .ring .pct{
+    position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+    font-size:.7em;
+  }
+
+  /* ---------- Buttons ---------- */
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;
+    background:var(--steel-soft);color:var(--ink);border-radius:12px;
+    padding:12px 16px;font-size:1em;min-height:48px;
+    box-shadow:0 2px 6px var(--shadow);
+  }
+  .btn.green{background:var(--forest-soft);color:var(--ink);}
+  .btn.bright{background:var(--bright-soft);color:var(--ink);}
+  .btn.ghost{background:var(--paper-warm);color:var(--ink);box-shadow:none;}
+  .btn.wide{width:100%;}
+  .btn.small{min-height:40px;padding:8px 12px;font-size:.9em;}
+  .btn-row{display:flex;gap:10px;flex-wrap:wrap;}
+
+  /* ---------- FAB ---------- */
+  .fab{
+    position:fixed;right:18px;bottom:calc(env(safe-area-inset-bottom) + 18px);z-index:40;
+    background:var(--forest-mid);color:var(--ink);border-radius:50%;
+    width:62px;height:62px;font-size:1.9em;
+    box-shadow:0 4px 14px var(--shadow);
+    display:flex;align-items:center;justify-content:center;
+  }
+
+  /* ---------- Forms ---------- */
+  label.field{display:block;margin-bottom:12px;}
+  label.field .lab{font-size:.85em;opacity:.7;margin-bottom:4px;display:block;}
+  input[type=text],input[type=date],input[type=number],textarea,select{
+    width:100%;padding:12px;border-radius:10px;
+    border:1.5px solid var(--paper-warm);
+    background:var(--card);min-height:48px;
+  }
+  textarea{min-height:70px;resize:vertical;}
+  .row2{display:flex;gap:10px;}
+  .row2>*{flex:1 1 0;min-width:0;}
+  .row2 input{width:100%;min-width:0;}
+
+  /* ---------- Categories & items ---------- */
+  .cat{margin-bottom:12px;background:var(--card);border-radius:16px;box-shadow:0 2px 10px var(--shadow);overflow:hidden;}
+  .cat-head{
+    display:flex;align-items:center;gap:10px;
+    padding:14px;background:var(--paper-warm);
+    min-height:52px;
+  }
+  .cat-head .chev{font-size:.9em;transition:transform .2s;width:18px;}
+  .cat-head.collapsed .chev{transform:rotate(-90deg);}
+  .cat-head .cat-name{flex:1;font-size:1.05em;}
+  .cat-head .count{font-size:.8em;opacity:.6;}
+  .cat-body{padding:6px 8px;}
+  .cat-body.hidden{display:none;}
+
+  .item{
+    display:flex;align-items:center;gap:10px;
+    padding:10px 8px;border-radius:10px;
+    min-height:50px;
+  }
+  .item:active{background:var(--paper-warm);}
+  .item .state{
+    width:40px;height:40px;flex-shrink:0;border-radius:10px;
+    display:flex;align-items:center;justify-content:center;
+    font-size:1.3em;background:var(--paper-warm);
+  }
+  .item .txt{flex:1;min-width:0;}
+  .item .txt .nm{overflow:hidden;text-overflow:ellipsis;}
+  .item.packed .txt{opacity:.5;text-decoration:line-through;}
+  .item .qty{
+    font-size:.8em;background:var(--paper-warm);border-radius:8px;
+    padding:2px 8px;white-space:nowrap;
+  }
+  .item .star{font-size:1.1em;opacity:.35;width:30px;text-align:center;}
+  .item .star.on{opacity:1;}
+  .item .kebab{font-size:1.2em;padding:4px 8px;opacity:.5;}
+
+  /* ---------- Progress bar ---------- */
+  .progress-wrap{margin:4px 0 14px;}
+  .progress-line{font-size:.9em;margin-bottom:6px;display:flex;justify-content:space-between;}
+  .bar{height:14px;background:var(--paper-warm);border-radius:8px;overflow:hidden;}
+  .bar .fill{height:100%;background:var(--forest-mid);border-radius:8px;transition:width .4s;}
+
+  /* ---------- Chips ---------- */
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;}
+  .chip{
+    padding:8px 14px;border-radius:20px;font-size:.85em;
+    background:var(--paper-warm);min-height:40px;display:flex;align-items:center;
+  }
+  .chip.on{background:var(--steel-soft);color:var(--ink);}
+
+  /* ---------- Search ---------- */
+  .searchbar{position:relative;margin-bottom:12px;}
+  .searchbar input{padding-left:40px;}
+  .searchbar .mag{position:absolute;left:12px;top:50%;transform:translateY(-50%);opacity:.5;}
+
+  /* ---------- Modal ---------- */
+  .modal-back{
+    position:fixed;inset:0;z-index:100;
+    background:rgba(5,39,11,.45);
+    display:flex;align-items:flex-end;justify-content:center;
+  }
+  .modal{
+    background:var(--paper);width:100%;max-width:760px;
+    border-radius:20px 20px 0 0;
+    max-height:90vh;overflow-y:auto;
+    padding:18px 18px calc(env(safe-area-inset-bottom) + 18px);
+    animation:slideup .22s ease;
+  }
+  @keyframes slideup{from{transform:translateY(100%);}to{transform:translateY(0);}}
+  .modal h2{font-size:1.2em;margin-bottom:14px;display:flex;align-items:center;justify-content:space-between;}
+  .modal h2 .x{font-size:1.3em;padding:4px 10px;opacity:.6;}
+
+  /* ---------- Segmented ---------- */
+  .seg{display:flex;background:var(--paper-warm);border-radius:12px;padding:4px;margin-bottom:14px;gap:4px;}
+  .seg button{flex:1;padding:10px;border-radius:9px;font-size:.9em;min-height:44px;}
+  .seg button.on{background:var(--card);box-shadow:0 1px 4px var(--shadow);}
+
+  /* ---------- Tick animation ---------- */
+  @keyframes pop{0%{transform:scale(1);}40%{transform:scale(1.35);}100%{transform:scale(1);}}
+  .pop{animation:pop .3s ease;}
+
+  .empty{text-align:center;padding:40px 20px;opacity:.6;}
+  .empty .big{font-size:2.5em;margin-bottom:10px;}
+
+  .toast{
+    position:fixed;bottom:calc(env(safe-area-inset-bottom) + 90px);left:50%;transform:translateX(-50%);
+    background:var(--ink);color:var(--paper);padding:12px 20px;border-radius:12px;
+    z-index:200;font-size:.9em;box-shadow:0 4px 14px var(--shadow);
+    max-width:90%;text-align:center;
+  }
+  .hr{height:1px;background:var(--paper-warm);margin:14px 0;border:none;}
+  .add-inline{display:flex;gap:8px;padding:8px;}
+  .add-inline input{flex:1;}
+  .section-title{font-size:1.1em;margin:18px 0 10px;padding-left:4px;}
+  @media (prefers-reduced-motion: reduce){
+    *{animation:none !important;transition:none !important;}
+  }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <button class="back" id="backBtn" style="display:none" onclick="goHome()">‹</button>
+  <h1 id="title">Packing</h1>
+  <div class="textsize">
+    <button onclick="bumpText(-1)">A−</button>
+    <button onclick="bumpText(1)">A+</button>
+  </div>
+  <button class="iconbtn" onclick="openMenu()">⋯</button>
+</div>
+
+<div id="app"></div>
+
+<button class="fab" id="fab" onclick="fabAction()">+</button>
+
+<script>
+"use strict";
+
+/* ============================================================
+   STORAGE KEYS  — remember to add any new key to BACKUP_KEYS
+   ============================================================ */
+const K_MASTER   = "pk_master_v1";   // master category/item template
+const K_TRIPS    = "pk_trips_v1";    // array of trips (each snapshots items)
+const K_SETTINGS = "pk_settings_v1"; // textScale, dark, etc.
+const BACKUP_KEYS = [K_MASTER, K_TRIPS, K_SETTINGS];
+
+/* ---------- State cycle ---------- */
+const STATES = ["none","wash","buy","packed"];
+const STATE_ICON = {none:"⬜", wash:"🧺", buy:"🛒", packed:"✅"};
+const STATE_LABEL = {none:"Not packed", wash:"Needs washing", buy:"Need to buy", packed:"Packed"};
+
+/* ---------- Default master list ---------- */
+const DEFAULT_MASTER = [
+  {name:"Clothing", items:["T-shirts","Trousers","Shorts","Jumpers","Pyjamas","Socks","Underwear","Bras","Coat","Hat","Gloves"]},
+  {name:"Toiletries", items:["Toothbrush","Toothpaste","Shampoo","Conditioner","Soap","Razor","Hairbrush","Hair ties","Deodorant","Makeup","Moisturiser","Contact lenses","Glasses"]},
+  {name:"Medical", items:["Prescription medication","Painkillers","Plasters","Allergy tablets","Vitamins"]},
+  {name:"Electronics", items:["Phone","Charger","Watch","Watch charger","Earphones","Power bank","Plug adapter","iPad","Laptop","Camera"]},
+  {name:"Music", items:["Viola","Bow","Rosin","Shoulder rest","Music","Pencil","Mute","Spare strings","Tuner","Metronome"]},
+  {name:"Travel", items:["Passport","Tickets","Wallet","Keys","Driving licence","Travel insurance"]},
+  {name:"Miscellaneous", items:["Sunglasses","Water bottle","Snacks","Book","Notebook"]}
+];
+
+/* ---------- Templates (names must match master items) ---------- */
+const TEMPLATES = {
+  "Weekend Away":["T-shirts","Trousers","Pyjamas","Socks","Underwear","Toothbrush","Toothpaste","Deodorant","Phone","Charger","Wallet","Keys","Book"],
+  "One Week Holiday":["T-shirts","Trousers","Shorts","Jumpers","Pyjamas","Socks","Underwear","Coat","Toothbrush","Toothpaste","Shampoo","Conditioner","Deodorant","Moisturiser","Phone","Charger","Power bank","Wallet","Keys","Sunglasses","Book"],
+  "Concert Weekend":["Trousers","Jumpers","Pyjamas","Socks","Underwear","Toothbrush","Toothpaste","Deodorant","Phone","Charger","Wallet","Keys","Viola","Bow","Rosin","Shoulder rest","Music","Pencil","Mute","Spare strings"],
+  "Flying Abroad":["T-shirts","Trousers","Pyjamas","Socks","Underwear","Toothbrush","Toothpaste","Deodorant","Phone","Charger","Power bank","Plug adapter","Passport","Tickets","Wallet","Travel insurance","Sunglasses","Book"],
+  "Camping":["T-shirts","Trousers","Shorts","Jumpers","Pyjamas","Socks","Underwear","Coat","Hat","Toothbrush","Toothpaste","Soap","Phone","Charger","Power bank","Wallet","Keys","Water bottle","Snacks"],
+  "Festival":["T-shirts","Shorts","Jumpers","Socks","Underwear","Hat","Toothbrush","Toothpaste","Deodorant","Phone","Charger","Power bank","Wallet","Sunglasses","Water bottle","Snacks"]
+};
+
+/* ============================================================
+   DATA HELPERS
+   ============================================================ */
+function load(key, fallback){
+  try{ const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; }
+  catch(e){ return fallback; }
+}
+function save(key, val){ localStorage.setItem(key, JSON.stringify(val)); }
+function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+
+function getMaster(){
+  let m = load(K_MASTER, null);
+  if(!m){
+    m = DEFAULT_MASTER.map(c => ({
+      id: uid(), name: c.name,
+      items: c.items.map(n => ({id:uid(), name:n, fav:false}))
+    }));
+    save(K_MASTER, m);
+  }
+  return m;
+}
+function setMaster(m){ save(K_MASTER, m); }
+function getTrips(){ return load(K_TRIPS, []); }
+function setTrips(t){ save(K_TRIPS, t); }
+function getSettings(){ return load(K_SETTINGS, {scale:1, dark:false}); }
+function setSettings(s){ save(K_SETTINGS, s); }
+
+/* ============================================================
+   VIEW STATE
+   ============================================================ */
+let view = "home";        // "home" | "trip" | "master"
+let currentTripId = null;
+let tripFilter = "all";   // all | buy | wash | ready | packed | last
+let masterSearch = "";
+
+/* ============================================================
+   SETTINGS: text scale + dark
+   ============================================================ */
+function applySettings(){
+  const s = getSettings();
+  document.documentElement.style.setProperty("--scale", s.scale || 1);
+  document.body.classList.toggle("dark", !!s.dark);
+}
+function bumpText(dir){
+  const s = getSettings();
+  s.scale = Math.min(1.5, Math.max(0.8, (s.scale||1) + dir*0.1));
+  s.scale = Math.round(s.scale*10)/10;
+  setSettings(s); applySettings();
+}
+
+/* ============================================================
+   RENDER ROUTER
+   ============================================================ */
+function render(){
+  applySettings();
+  const app = document.getElementById("app");
+  const back = document.getElementById("backBtn");
+  const title = document.getElementById("title");
+  const fab = document.getElementById("fab");
+
+  if(view === "home"){
+    back.style.display = "none";
+    title.textContent = "Packing";
+    fab.style.display = "flex"; fab.textContent = "+";
+    app.innerHTML = renderHome();
+  } else if(view === "trip"){
+    back.style.display = "block";
+    const t = getTrips().find(x=>x.id===currentTripId);
+    title.textContent = t ? t.name : "Trip";
+    fab.style.display = "flex"; fab.textContent = "+";
+    app.innerHTML = renderTrip();
+  } else if(view === "master"){
+    back.style.display = "block";
+    title.textContent = "Master list";
+    fab.style.display = "flex"; fab.textContent = "+";
+    app.innerHTML = renderMaster();
+  }
+}
+
+function goHome(){ view="home"; currentTripId=null; render(); }
+
+/* ============================================================
+   HOME VIEW
+   ============================================================ */
+function renderHome(){
+  const trips = getTrips();
+  let html = `<div class="wrap">`;
+
+  html += `<div class="btn-row" style="margin-bottom:14px">
+    <button class="btn ghost small" onclick="openMaster()">✎ Master list</button>
+    <button class="btn ghost small" onclick="openTemplatePicker()">▦ From template</button>
+  </div>`;
+
+  if(trips.length === 0){
+    html += `<div class="empty">
+      <div class="big">🧳</div>
+      <div>No trips yet.</div>
+      <div class="muted" style="margin-top:6px">Tap + to plan your first trip.</div>
+    </div>`;
+  } else {
+    // active first, done last
+    const active = trips.filter(t=>!t.done);
+    const done = trips.filter(t=>t.done);
+    if(active.length){
+      active.forEach(t => html += tripCardHTML(t));
+    }
+    if(done.length){
+      html += `<div class="section-title muted">Completed</div>`;
+      done.forEach(t => html += tripCardHTML(t));
+    }
+  }
+  html += `</div>`;
+  return html;
+}
+
+function tripProgress(t){
+  const total = t.items.length;
+  const packed = t.items.filter(i=>i.state==="packed").length;
+  const pct = total ? Math.round(packed/total*100) : 0;
+  return {total, packed, pct};
+}
+
+function countdownText(t){
+  if(t.done || !t.startDate) return null;
+  const today=new Date(); today.setHours(0,0,0,0);
+  const start=new Date(t.startDate); start.setHours(0,0,0,0);
+  const end=t.endDate?new Date(t.endDate):start; end.setHours(0,0,0,0);
+  const days=Math.round((start-today)/86400000);
+  if(days>1) return `${days} days to go`;
+  if(days===1) return "Leaves tomorrow";
+  if(days===0) return "Today!";
+  // trip has started — is it still running or finished?
+  if(today<=end) return "Away now";
+  return null; // finished, no countdown
+}
+
+function tripCardHTML(t){
+  const {total, packed, pct} = tripProgress(t);
+  const dates = formatDates(t);
+  const sub = [t.destination, dates].filter(Boolean).join(" · ");
+  const cd = countdownText(t);
+  const r = 22, c = 2*Math.PI*r, off = c*(1-pct/100);
+  return `<div class="trip-card ${t.done?'done':''}" onclick="openTrip('${t.id}')">
+    <div class="info">
+      <div class="name">${esc(t.name)}</div>
+      ${cd?`<div class="countdown">${esc(cd)}</div>`:''}
+      <div class="sub">${esc(sub || 'No dates set')}</div>
+      <div class="sub">${packed} of ${total} packed</div>
+    </div>
+    <div class="ring">
+      <svg width="52" height="52">
+        <circle cx="26" cy="26" r="${r}" fill="none" stroke="var(--paper-warm)" stroke-width="5"/>
+        <circle cx="26" cy="26" r="${r}" fill="none" stroke="var(--forest-mid)" stroke-width="5"
+          stroke-dasharray="${c}" stroke-dashoffset="${off}" stroke-linecap="round"/>
+      </svg>
+      <div class="pct">${pct}%</div>
+    </div>
+  </div>`;
+}
+
+function formatDates(t){
+  if(!t.startDate) return t.days ? `${t.days} days` : "";
+  const s = new Date(t.startDate);
+  const opts = {day:'numeric', month:'short'};
+  let str = s.toLocaleDateString('en-GB', opts);
+  if(t.endDate){
+    const e = new Date(t.endDate);
+    str += " – " + e.toLocaleDateString('en-GB', opts);
+  }
+  return str;
+}
+
+/* ============================================================
+   TRIP VIEW
+   ============================================================ */
+function renderTrip(){
+  const t = getTrips().find(x=>x.id===currentTripId);
+  if(!t) return `<div class="wrap"><div class="empty">Trip not found.</div></div>`;
+
+  const {total, packed, pct} = tripProgress(t);
+  let html = `<div class="wrap">`;
+
+  // progress
+  html += `<div class="card">
+    <div class="progress-wrap">
+      <div class="progress-line"><span>Packing progress</span><span>${pct}%</span></div>
+      <div class="bar"><div class="fill" style="width:${pct}%"></div></div>
+      <div class="muted" style="font-size:.85em;margin-top:6px">${packed} of ${total} items packed</div>
+    </div>
+    <div class="btn-row">
+      <button class="btn ghost small" onclick="editTrip('${t.id}')">✎ Trip details</button>
+      <button class="btn ghost small" onclick="addTripItems('${t.id}')">＋ Add items</button>
+      <button class="btn ${t.done?'bright':'ghost'} small" onclick="toggleDone('${t.id}')">${t.done?'✓ Completed':'Mark done'}</button>
+    </div>
+  </div>`;
+
+  // filter chips
+  const counts = {
+    buy: t.items.filter(i=>i.state==="buy").length,
+    wash: t.items.filter(i=>i.state==="wash").length,
+    ready: t.items.filter(i=>i.state==="none").length,
+    packed: t.items.filter(i=>i.state==="packed").length,
+    last: (t.lastMinute||[]).length
+  };
+  html += `<div class="chips">
+    ${chip('all','All')}
+    ${counts.buy?chip('buy','🛒 To buy '+counts.buy):''}
+    ${counts.wash?chip('wash','🧺 Washing '+counts.wash):''}
+    ${chip('ready','Ready '+counts.ready)}
+    ${chip('packed','✅ Packed '+counts.packed)}
+    ${chip('last','⏰ Before you leave')}
+  </div>`;
+
+  if(tripFilter === "last"){
+    html += renderLastMinute(t);
+  } else if(tripFilter === "all"){
+    html += renderTripByCategory(t);
+  } else {
+    html += renderTripFiltered(t, tripFilter);
+  }
+
+  html += `</div>`;
+  return html;
+}
+
+function chip(key,label){
+  return `<button class="chip ${tripFilter===key?'on':''}" onclick="setFilter('${key}')">${esc(label)}</button>`;
+}
+function setFilter(k){ tripFilter=k; render(); }
+
+function renderTripByCategory(t){
+  // group items by category, preserving order
+  const cats = {};
+  const order = [];
+  t.items.forEach(i=>{
+    if(!cats[i.cat]){ cats[i.cat]=[]; order.push(i.cat); }
+    cats[i.cat].push(i);
+  });
+  if(order.length===0){
+    return `<div class="empty"><div class="big">📝</div><div>No items yet.</div>
+      <div class="muted" style="margin-top:6px">Tap ＋ Add items to choose from your master list.</div></div>`;
+  }
+  let html = "";
+  order.forEach(catName=>{
+    const items = cats[catName];
+    const collapsed = t.collapsed && t.collapsed.includes(catName);
+    const don = items.filter(i=>i.state==="packed").length;
+    html += `<div class="cat">
+      <div class="cat-head ${collapsed?'collapsed':''}" onclick="toggleCat('${t.id}','${esc(catName)}')">
+        <span class="chev">▼</span>
+        <span class="cat-name">${esc(catName)}</span>
+        <span class="count">${don}/${items.length}</span>
+      </div>
+      <div class="cat-body ${collapsed?'hidden':''}">
+        ${items.map(i=>tripItemHTML(t.id,i)).join('')}
+      </div>
+    </div>`;
+  });
+  return html;
+}
+
+function renderTripFiltered(t, filter){
+  const map = {buy:"buy", wash:"wash", ready:"none", packed:"packed"};
+  const st = map[filter];
+  const items = t.items.filter(i=>i.state===st);
+  if(items.length===0){
+    return `<div class="empty"><div class="big">✨</div><div>Nothing here.</div></div>`;
+  }
+  return `<div class="cat"><div class="cat-body">
+    ${items.map(i=>tripItemHTML(t.id,i)).join('')}
+  </div></div>`;
+}
+
+function tripItemHTML(tripId,i){
+  return `<div class="item ${i.state==='packed'?'packed':''}" id="it-${i.id}">
+    <button class="state" onclick="cycleState('${tripId}','${i.id}',event)">${STATE_ICON[i.state]}</button>
+    <div class="txt" onclick="cycleState('${tripId}','${i.id}',event)">
+      <div class="nm">${esc(i.name)}</div>
+    </div>
+    ${i.qty?`<span class="qty">× ${i.qty}</span>`:''}
+    <button class="kebab" onclick="itemMenu('${tripId}','${i.id}')">⋮</button>
+  </div>`;
+}
+
+function renderLastMinute(t){
+  const lm = t.lastMinute || [];
+  let html = `<div class="card">
+    <div style="font-size:1.05em;margin-bottom:6px">⏰ Before you leave</div>
+    <div class="muted" style="font-size:.85em;margin-bottom:10px">
+      Grab-and-go things you can't pack until the last moment.</div>`;
+  if(lm.length===0){
+    html += `<div class="muted" style="padding:10px 0">Nothing added yet.</div>`;
+  } else {
+    lm.forEach(i=>{
+      html += `<div class="item ${i.done?'packed':''}">
+        <button class="state" onclick="toggleLast('${t.id}','${i.id}')">${i.done?'✅':'⬜'}</button>
+        <div class="txt" onclick="toggleLast('${t.id}','${i.id}')"><div class="nm">${esc(i.name)}</div></div>
+        <button class="kebab" onclick="editLast('${t.id}','${i.id}')">✎</button>
+        <button class="kebab" onclick="delLast('${t.id}','${i.id}')">✕</button>
+      </div>`;
+    });
+  }
+  html += `<div class="add-inline">
+      <input type="text" id="lastInput" placeholder="Add a last-minute item"
+        onkeydown="if(event.key==='Enter')addLast('${t.id}')">
+      <button class="btn small" onclick="addLast('${t.id}')">Add</button>
+    </div>`;
+  // suggestions
+  const suggested = ["Phone","Phone charger","Keys","Wallet","Glasses","Today's medication","Toothbrush","Travel mug"];
+  const existing = lm.map(x=>x.name.toLowerCase());
+  const toShow = suggested.filter(s=>!existing.includes(s.toLowerCase()));
+  if(toShow.length){
+    html += `<div class="muted" style="font-size:.82em;margin:10px 0 6px">Common ones — tap to add:</div>
+      <div class="chips">${toShow.map(s=>`<button class="chip" onclick="addLastNamed('${t.id}','${esc(s)}')">＋ ${esc(s)}</button>`).join('')}</div>`;
+  }
+  html += `</div>`;
+  return html;
+}
+
+/* ---------- Trip item actions ---------- */
+function cycleState(tripId,itemId,e){
+  if(e) e.stopPropagation();
+  const trips = getTrips();
+  const t = trips.find(x=>x.id===tripId);
+  const it = t.items.find(i=>i.id===itemId);
+  const idx = STATES.indexOf(it.state);
+  it.state = STATES[(idx+1)%STATES.length];
+  setTrips(trips);
+  // light animation on the state button
+  const el = document.querySelector(`#it-${itemId} .state`);
+  if(el){ el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); }
+  render();
+}
+
+function toggleCat(tripId,catName){
+  const trips=getTrips(); const t=trips.find(x=>x.id===tripId);
+  t.collapsed = t.collapsed || [];
+  const i = t.collapsed.indexOf(catName);
+  if(i>=0) t.collapsed.splice(i,1); else t.collapsed.push(catName);
+  setTrips(trips); render();
+}
+
+function itemMenu(tripId,itemId){
+  const trips=getTrips(); const t=trips.find(x=>x.id===tripId);
+  const it=t.items.find(i=>i.id===itemId);
+  openModal(`
+    <h2>${esc(it.name)}<button class="x" onclick="closeModal()">✕</button></h2>
+    <label class="field"><span class="lab">Name</span>
+      <input type="text" id="mName" value="${esc(it.name)}"></label>
+    <label class="field"><span class="lab">Quantity (optional)</span>
+      <input type="number" id="mQty" min="1" value="${it.qty||''}" placeholder="e.g. 7"></label>
+    <div class="btn-row">
+      <button class="btn green" onclick="saveItemEdit('${tripId}','${itemId}')">Save</button>
+      <button class="btn ghost" onclick="removeTripItem('${tripId}','${itemId}')">Remove from trip</button>
+    </div>
+  `);
+}
+function saveItemEdit(tripId,itemId){
+  const trips=getTrips(); const t=trips.find(x=>x.id===tripId);
+  const it=t.items.find(i=>i.id===itemId);
+  const nm=document.getElementById("mName").value.trim();
+  const qty=document.getElementById("mQty").value.trim();
+  if(nm) it.name=nm;
+  it.qty = qty ? parseInt(qty,10) : null;
+  setTrips(trips); closeModal(); render();
+}
+function removeTripItem(tripId,itemId){
+  const trips=getTrips(); const t=trips.find(x=>x.id===tripId);
+  t.items = t.items.filter(i=>i.id!==itemId);
+  setTrips(trips); closeModal(); render();
+}
+
+/* ---------- Last minute ---------- */
+function addLast(tripId){
+  const inp=document.getElementById("lastInput");
+  const v=inp.value.trim(); if(!v)return;
+  addLastNamed(tripId,v);
+}
+function addLastNamed(tripId,name){
+  const trips=getTrips(); const t=trips.find(x=>x.id===tripId);
+  t.lastMinute = t.lastMinute || [];
+  t.lastMinute.push({id:uid(),name:name,done:false});
+  setTrips(trips); render();
+}
+function toggleLast(tripId,id){
+  const trips=getTrips(); const t=trips.find(x=>x.id===tripId);
+  const l=t.lastMinute.find(x=>x.id===id); l.done=!l.done;
+  setTrips(trips); render();
+}
+function delLast(tripId,id){
+  const trips=getTrips(); const t=trips.find(x=>x.id===tripId);
+  t.lastMinute=t.lastMinute.filter(x=>x.id!==id);
+  setTrips(trips); render();
+}
+function editLast(tripId,id){
+  const trips=getTrips(); const t=trips.find(x=>x.id===tripId);
+  const l=t.lastMinute.find(x=>x.id===id);
+  openModal(`
+    <h2>Edit item<button class="x" onclick="closeModal()">✕</button></h2>
+    <label class="field"><span class="lab">Name</span>
+      <input type="text" id="lName" value="${esc(l.name)}"></label>
+    <div class="btn-row">
+      <button class="btn green" onclick="saveLast('${tripId}','${id}')">Save</button>
+      <button class="btn ghost" onclick="delLast('${tripId}','${id}');closeModal()">Delete</button>
+    </div>
+  `);
+}
+function saveLast(tripId,id){
+  const v=document.getElementById("lName").value.trim(); if(!v){closeModal();return;}
+  const trips=getTrips(); const t=trips.find(x=>x.id===tripId);
+  const l=t.lastMinute.find(x=>x.id===id); l.name=v;
+  setTrips(trips); closeModal(); render();
+}
+
+/* ---------- Trip done ---------- */
+function toggleDone(tripId){
+  const trips=getTrips(); const t=trips.find(x=>x.id===tripId);
+  t.done=!t.done; setTrips(trips); render();
+}
+
+/* ============================================================
+   MASTER LIST VIEW
+   ============================================================ */
+function openMaster(){ view="master"; masterSearch=""; render(); }
+
+function renderMaster(){
+  const m = getMaster();
+  let html = `<div class="wrap">`;
+  html += `<div class="searchbar">
+    <span class="mag">🔍</span>
+    <input type="text" id="mSearch" placeholder="Search items" value="${esc(masterSearch)}"
+      oninput="masterSearch=this.value; renderMasterBody()">
+  </div>`;
+  html += `<div id="masterBody">${renderMasterBody(true)}</div>`;
+  html += `<button class="btn ghost wide" style="margin-top:6px" onclick="addCategory()">＋ New category</button>`;
+  html += `</div>`;
+  return html;
+}
+function renderMasterBody(returnOnly){
+  const m = getMaster();
+  const q = masterSearch.trim().toLowerCase();
+  let html = "";
+  m.forEach(cat=>{
+    let items = cat.items;
+    if(q) items = items.filter(i=>i.name.toLowerCase().includes(q));
+    if(q && items.length===0) return;
+    html += `<div class="cat">
+      <div class="cat-head">
+        <span class="cat-name">${esc(cat.name)}</span>
+        <button class="kebab" onclick="editCategory('${cat.id}')">✎</button>
+      </div>
+      <div class="cat-body">
+        ${items.map(i=>masterItemHTML(cat.id,i)).join('')}
+        <div class="add-inline">
+          <input type="text" placeholder="Add to ${esc(cat.name)}" id="add-${cat.id}"
+            onkeydown="if(event.key==='Enter')addMasterItem('${cat.id}')">
+          <button class="btn small" onclick="addMasterItem('${cat.id}')">Add</button>
+        </div>
+      </div>
+    </div>`;
+  });
+  if(!returnOnly){
+    document.getElementById("masterBody").innerHTML = html;
+    return;
+  }
+  return html;
+}
+function masterItemHTML(catId,i){
+  return `<div class="item">
+    <button class="star ${i.fav?'on':''}" onclick="toggleFav('${catId}','${i.id}')">${i.fav?'★':'☆'}</button>
+    <div class="txt"><div class="nm">${esc(i.name)}</div></div>
+    <button class="kebab" onclick="editMasterItem('${catId}','${i.id}')">✎</button>
+  </div>`;
+}
+function toggleFav(catId,id){
+  const m=getMaster(); const c=m.find(x=>x.id===catId); const it=c.items.find(x=>x.id===id);
+  it.fav=!it.fav; setMaster(m); renderMasterBody();
+}
+function addMasterItem(catId){
+  const inp=document.getElementById("add-"+catId); const v=inp.value.trim(); if(!v)return;
+  const m=getMaster(); const c=m.find(x=>x.id===catId);
+  c.items.push({id:uid(),name:v,fav:false}); setMaster(m); renderMasterBody();
+}
+function editMasterItem(catId,id){
+  const m=getMaster(); const c=m.find(x=>x.id===catId); const it=c.items.find(x=>x.id===id);
+  openModal(`
+    <h2>Edit item<button class="x" onclick="closeModal()">✕</button></h2>
+    <label class="field"><span class="lab">Name</span>
+      <input type="text" id="eName" value="${esc(it.name)}"></label>
+    <div class="btn-row">
+      <button class="btn green" onclick="saveMasterItem('${catId}','${id}')">Save</button>
+      <button class="btn ghost" onclick="delMasterItem('${catId}','${id}')">Delete</button>
+    </div>
+  `);
+}
+function saveMasterItem(catId,id){
+  const v=document.getElementById("eName").value.trim(); if(!v){closeModal();return;}
+  const m=getMaster(); const c=m.find(x=>x.id===catId); const it=c.items.find(x=>x.id===id);
+  it.name=v; setMaster(m); closeModal(); renderMasterBody();
+}
+function delMasterItem(catId,id){
+  const m=getMaster(); const c=m.find(x=>x.id===catId);
+  c.items=c.items.filter(x=>x.id!==id); setMaster(m); closeModal(); renderMasterBody();
+}
+function addCategory(){
+  openModal(`
+    <h2>New category<button class="x" onclick="closeModal()">✕</button></h2>
+    <label class="field"><span class="lab">Category name</span>
+      <input type="text" id="cName" placeholder="e.g. Beach"></label>
+    <button class="btn green wide" onclick="saveNewCategory()">Create</button>
+  `);
+}
+function saveNewCategory(){
+  const v=document.getElementById("cName").value.trim(); if(!v){closeModal();return;}
+  const m=getMaster(); m.push({id:uid(),name:v,items:[]}); setMaster(m); closeModal(); render();
+}
+function editCategory(catId){
+  const m=getMaster(); const c=m.find(x=>x.id===catId);
+  openModal(`
+    <h2>Edit category<button class="x" onclick="closeModal()">✕</button></h2>
+    <label class="field"><span class="lab">Name (items stay attached)</span>
+      <input type="text" id="ceName" value="${esc(c.name)}"></label>
+    <div class="btn-row">
+      <button class="btn green" onclick="saveCategoryName('${catId}')">Save</button>
+      <button class="btn ghost" onclick="delCategory('${catId}')">Delete category</button>
+    </div>
+  `);
+}
+function saveCategoryName(catId){
+  const v=document.getElementById("ceName").value.trim(); if(!v){closeModal();return;}
+  const m=getMaster(); const c=m.find(x=>x.id===catId); c.name=v; setMaster(m); closeModal(); render();
+}
+function delCategory(catId){
+  const m=getMaster();
+  const c=m.find(x=>x.id===catId);
+  if(c.items.length && !confirm(`Delete "${c.name}" and its ${c.items.length} items from the master list? Existing trips are not affected.`)) return;
+  const idx=m.findIndex(x=>x.id===catId); m.splice(idx,1); setMaster(m); closeModal(); render();
+}
+
+/* ============================================================
+   CREATE / EDIT TRIP
+   ============================================================ */
+let draftSelected = null;  // Set of "cat::item" during item picking
+
+function newTrip(preselect){
+  openModal(tripFormHTML({}, "New trip"));
+  window._tripDraft = {preselect: preselect||null};
+}
+function editTrip(tripId){
+  const t=getTrips().find(x=>x.id===tripId);
+  openModal(tripFormHTML(t, "Trip details"));
+  window._tripDraft = {editId:tripId};
+}
+function tripFormHTML(t, heading){
+  return `
+    <h2>${heading}<button class="x" onclick="closeModal()">✕</button></h2>
+    <label class="field"><span class="lab">Trip name</span>
+      <input type="text" id="tName" value="${esc(t.name||'')}" placeholder="e.g. Venice"></label>
+    <label class="field"><span class="lab">Destination</span>
+      <input type="text" id="tDest" value="${esc(t.destination||'')}" placeholder="e.g. Italy"></label>
+    <div class="row2">
+      <label class="field"><span class="lab">Start date</span>
+        <input type="date" id="tStart" value="${t.startDate||''}" oninput="autoDays()"></label>
+      <label class="field"><span class="lab">End date</span>
+        <input type="date" id="tEnd" value="${t.endDate||''}" oninput="autoDays()"></label>
+    </div>
+    <div class="row2">
+      <label class="field"><span class="lab">Days <span class="muted" style="font-size:.85em" id="daysHint"></span></span>
+        <input type="number" id="tDays" min="1" value="${t.days||''}" placeholder="e.g. 5" oninput="this.dataset.manual='1'"></label>
+      <label class="field"><span class="lab">Weather (optional)</span>
+        <input type="text" id="tWeather" value="${esc(t.weather||'')}" placeholder="e.g. Warm"></label>
+    </div>
+    <label class="field"><span class="lab">Notes</span>
+      <textarea id="tNotes" placeholder="Anything to remember">${esc(t.notes||'')}</textarea></label>
+    <button class="btn green wide" onclick="saveTripForm()">${t.id?'Save changes':'Next: choose items'}</button>
+  `;
+}
+function saveTripForm(){
+  const d = window._tripDraft || {};
+  const data = {
+    name: document.getElementById("tName").value.trim() || "Untitled trip",
+    destination: document.getElementById("tDest").value.trim(),
+    startDate: document.getElementById("tStart").value,
+    endDate: document.getElementById("tEnd").value,
+    days: document.getElementById("tDays").value.trim(),
+    weather: document.getElementById("tWeather").value.trim(),
+    notes: document.getElementById("tNotes").value.trim()
+  };
+  const trips = getTrips();
+  if(d.editId){
+    const t = trips.find(x=>x.id===d.editId);
+    Object.assign(t, data);
+    setTrips(trips); closeModal(); render();
+  } else {
+    // new trip -> go to item picker
+    window._newTripData = data;
+    openItemPicker(d.preselect);
+  }
+}
+// Work out the number of nights from the two dates so you don't have to count.
+function autoDays(){
+  const s=document.getElementById("tStart").value;
+  const e=document.getElementById("tEnd").value;
+  const daysEl=document.getElementById("tDays");
+  const hint=document.getElementById("daysHint");
+  if(!s||!e){ if(hint)hint.textContent=""; return; }
+  const nights=Math.round((new Date(e)-new Date(s))/86400000);
+  if(nights<0){ if(hint)hint.textContent="(check dates)"; return; }
+  // only auto-fill if the user hasn't typed their own number
+  if(!daysEl.dataset.manual){
+    daysEl.value=nights;
+    if(hint)hint.textContent="(auto)";
+  }
+}
+
+/* ---------- Item picker ---------- */
+function openItemPicker(preselect){
+  const m = getMaster();
+  draftSelected = new Set();
+  // preselect: array of item names, or "fav"
+  m.forEach(c=>c.items.forEach(i=>{
+    if(preselect === "fav" && i.fav) draftSelected.add(c.id+"::"+i.id);
+    else if(Array.isArray(preselect) && preselect.map(x=>x.toLowerCase()).includes(i.name.toLowerCase()))
+      draftSelected.add(c.id+"::"+i.id);
+  }));
+  renderItemPicker();
+}
+function renderItemPicker(){
+  const m = getMaster();
+  let body = "";
+  m.forEach(c=>{
+    // favourites float to top within each category
+    const items = [...c.items].sort((a,b)=> (b.fav?1:0)-(a.fav?1:0));
+    body += `<div class="cat">
+      <div class="cat-head"><span class="cat-name">${esc(c.name)}</span>
+        <button class="btn small ghost" onclick="pickAll('${c.id}')">All</button></div>
+      <div class="cat-body">
+        ${items.map(i=>{
+          const key=c.id+"::"+i.id; const on=draftSelected.has(key);
+          return `<div class="item" onclick="togglePick('${key}')">
+            <button class="state">${on?'✅':'⬜'}</button>
+            <div class="txt"><div class="nm">${i.fav?'★ ':''}${esc(i.name)}</div></div>
+          </div>`;
+        }).join('')}
+      </div>
+    </div>`;
+  });
+  openModal(`
+    <h2>Choose items<button class="x" onclick="closeModal()">✕</button></h2>
+    <div class="muted" style="font-size:.85em;margin-bottom:10px">Tap items to include. You can add trip-only items after.</div>
+    <div id="pickBody">${body}</div>
+    <button class="btn green wide" style="margin-top:6px" onclick="finishNewTrip()">Create trip</button>
+  `);
+}
+function togglePick(key){
+  if(draftSelected.has(key)) draftSelected.delete(key); else draftSelected.add(key);
+  // re-render just the picker body
+  const m=getMaster(); let body="";
+  m.forEach(c=>{
+    const items=[...c.items].sort((a,b)=>(b.fav?1:0)-(a.fav?1:0));
+    body+=`<div class="cat"><div class="cat-head"><span class="cat-name">${esc(c.name)}</span>
+      <button class="btn small ghost" onclick="pickAll('${c.id}')">All</button></div><div class="cat-body">
+      ${items.map(i=>{const k=c.id+"::"+i.id;const on=draftSelected.has(k);
+        return `<div class="item" onclick="togglePick('${k}')"><button class="state">${on?'✅':'⬜'}</button>
+        <div class="txt"><div class="nm">${i.fav?'★ ':''}${esc(i.name)}</div></div></div>`;}).join('')}
+      </div></div>`;
+  });
+  document.getElementById("pickBody").innerHTML = body;
+}
+function pickAll(catId){
+  const m=getMaster(); const c=m.find(x=>x.id===catId);
+  const allOn = c.items.every(i=>draftSelected.has(catId+"::"+i.id));
+  c.items.forEach(i=>{ const k=catId+"::"+i.id; if(allOn) draftSelected.delete(k); else draftSelected.add(k); });
+  togglePick("__noop__");
+}
+function finishNewTrip(){
+  const m=getMaster();
+  const items=[];
+  m.forEach(c=>c.items.forEach(i=>{
+    if(draftSelected.has(c.id+"::"+i.id))
+      items.push({id:uid(), name:i.name, cat:c.name, state:"none", qty:null});
+  }));
+  const trip = Object.assign({
+    id:uid(), items, lastMinute:[], collapsed:[], done:false, created:Date.now()
+  }, window._newTripData);
+  const trips=getTrips(); trips.unshift(trip); setTrips(trips);
+  window._newTripData=null; draftSelected=null;
+  closeModal(); openTrip(trip.id);
+}
+
+/* ---------- Add items to existing trip ---------- */
+function addTripItems(tripId){
+  const t=getTrips().find(x=>x.id===tripId);
+  const m=getMaster();
+  const existingNames=new Set(t.items.map(i=>i.name.toLowerCase()));
+  draftSelected=new Set();
+  let body="";
+  m.forEach(c=>{
+    const items=[...c.items].sort((a,b)=>(b.fav?1:0)-(a.fav?1:0));
+    body+=`<div class="cat"><div class="cat-head"><span class="cat-name">${esc(c.name)}</span></div><div class="cat-body">
+      ${items.map(i=>{
+        const has=existingNames.has(i.name.toLowerCase());
+        const k=c.id+"::"+i.id;
+        return `<div class="item" ${has?'':`onclick="togglePickAdd('${k}')"`} style="${has?'opacity:.4':''}">
+          <button class="state">${has?'✓':'⬜'}</button>
+          <div class="txt"><div class="nm">${i.fav?'★ ':''}${esc(i.name)}${has?' (added)':''}</div></div></div>`;
+      }).join('')}</div></div>`;
+  });
+  openModal(`
+    <h2>Add items<button class="x" onclick="closeModal()">✕</button></h2>
+    <div id="pickBody">${body}</div>
+    <div class="add-inline" style="margin-top:8px">
+      <input type="text" id="customItem" placeholder="Or add a trip-only item">
+      <button class="btn small" onclick="addCustomToTrip('${tripId}')">Add</button>
+    </div>
+    <button class="btn green wide" style="margin-top:10px" onclick="commitAddItems('${tripId}')">Done</button>
+  `);
+}
+function togglePickAdd(key){
+  if(draftSelected.has(key)) draftSelected.delete(key); else draftSelected.add(key);
+  const el=event.currentTarget.querySelector(".state");
+  el.textContent = draftSelected.has(key)?'✅':'⬜';
+}
+function addCustomToTrip(tripId){
+  const inp=document.getElementById("customItem"); const v=inp.value.trim(); if(!v)return;
+  const trips=getTrips(); const t=trips.find(x=>x.id===tripId);
+  t.items.push({id:uid(),name:v,cat:"Trip extras",state:"none",qty:null});
+  setTrips(trips); inp.value="";
+  showToast(`Added "${v}"`);
+}
+function commitAddItems(tripId){
+  const m=getMaster(); const trips=getTrips(); const t=trips.find(x=>x.id===tripId);
+  let count=0;
+  m.forEach(c=>c.items.forEach(i=>{
+    if(draftSelected.has(c.id+"::"+i.id)){
+      t.items.push({id:uid(),name:i.name,cat:c.name,state:"none",qty:null}); count++;
+    }
+  }));
+  setTrips(trips); draftSelected=null; closeModal(); render();
+}
+
+/* ============================================================
+   TEMPLATES & DUPLICATE
+   ============================================================ */
+function openTemplatePicker(){
+  const names=Object.keys(TEMPLATES);
+  const trips=getTrips();
+  let dup="";
+  if(trips.length){
+    dup=`<div class="section-title muted" style="font-size:.95em">Or duplicate a trip</div>
+      ${trips.map(t=>`<button class="btn ghost wide" style="margin-bottom:8px;justify-content:flex-start"
+        onclick="duplicateTrip('${t.id}')">⧉ ${esc(t.name)}</button>`).join('')}`;
+  }
+  openModal(`
+    <h2>Start from…<button class="x" onclick="closeModal()">✕</button></h2>
+    <div class="section-title muted" style="font-size:.95em;margin-top:0">Templates</div>
+    ${names.map(n=>`<button class="btn ghost wide" style="margin-bottom:8px;justify-content:flex-start"
+      onclick="startFromTemplate('${esc(n)}')">▦ ${esc(n)}</button>`).join('')}
+    <button class="btn ghost wide" style="margin-bottom:8px;justify-content:flex-start"
+      onclick="closeModal();newTrip('fav')">★ My favourites only</button>
+    ${dup}
+  `);
+}
+function startFromTemplate(name){
+  window._newTripData=null;
+  closeModal();
+  newTrip(TEMPLATES[name]||[]);
+}
+function duplicateTrip(tripId){
+  const t=getTrips().find(x=>x.id===tripId);
+  const copy=JSON.parse(JSON.stringify(t));
+  copy.id=uid(); copy.name=t.name+" (copy)"; copy.done=false; copy.created=Date.now();
+  copy.items.forEach(i=>{ i.id=uid(); i.state="none"; });
+  (copy.lastMinute||[]).forEach(l=>{ l.id=uid(); l.done=false; });
+  const trips=getTrips(); trips.unshift(copy); setTrips(trips);
+  closeModal(); openTrip(copy.id);
+}
+
+/* ============================================================
+   OPEN TRIP
+   ============================================================ */
+function openTrip(id){ view="trip"; currentTripId=id; tripFilter="all"; render(); }
+
+/* ============================================================
+   FAB
+   ============================================================ */
+function fabAction(){
+  if(view==="master"){ addCategory(); }
+  else if(view==="trip"){ addTripItems(currentTripId); }
+  else { newTrip(); }
+}
+
+/* ============================================================
+   MENU (backup / dark / delete)
+   ============================================================ */
+function openMenu(){
+  const s=getSettings();
+  const trips=getTrips();
+  let tripDel="";
+  if(view==="trip" && currentTripId){
+    tripDel=`<button class="btn ghost wide" style="margin-bottom:10px;justify-content:flex-start"
+      onclick="deleteTrip('${currentTripId}')">🗑 Delete this trip</button>`;
+  }
+  openModal(`
+    <h2>Menu<button class="x" onclick="closeModal()">✕</button></h2>
+    <button class="btn ghost wide" style="margin-bottom:10px;justify-content:flex-start"
+      onclick="toggleDark()">${s.dark?'☀️ Light mode':'🌙 Dark mode'}</button>
+    ${tripDel}
+    <hr class="hr">
+    <div class="muted" style="font-size:.85em;margin-bottom:8px">Backup covers all your data — trips, master list and settings.</div>
+    <button class="btn green wide" style="margin-bottom:10px" onclick="doBackup()">⬇ Save backup file</button>
+    <label class="btn steel wide ghost" style="margin-bottom:10px;text-align:center;justify-content:center">
+      ⬆ Restore from backup
+      <input type="file" accept="application/json" style="display:none" onchange="doRestore(event)">
+    </label>
+    <div class="muted center" style="font-size:.75em;margin-top:14px">Packing Companion · data stays on this device</div>
+  `);
+}
+function toggleDark(){ const s=getSettings(); s.dark=!s.dark; setSettings(s); closeModal(); applySettings(); render(); }
+
+function doBackup(){
+  const data={};
+  BACKUP_KEYS.forEach(k=>{ data[k]=localStorage.getItem(k); });
+  data._exported=new Date().toISOString();
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a");
+  const d=new Date();
+  a.href=url;
+  a.download=`packing-backup-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.json`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+  showToast("Backup saved");
+}
+function doRestore(e){
+  const file=e.target.files[0]; if(!file)return;
+  const r=new FileReader();
+  r.onload=()=>{
+    try{
+      const data=JSON.parse(r.result);
+      let restored=0;
+      BACKUP_KEYS.forEach(k=>{
+        if(data[k]!=null){ localStorage.setItem(k,data[k]); restored++; }
+      });
+      closeModal(); applySettings(); goHome();
+      showToast(`Restored ${restored} data sets`);
+    }catch(err){ alert("That file couldn't be read as a backup."); }
+  };
+  r.readAsText(file);
+}
+function deleteTrip(tripId){
+  const t=getTrips().find(x=>x.id===tripId);
+  if(!confirm(`Delete "${t.name}"? This can't be undone.`)) return;
+  let trips=getTrips(); trips=trips.filter(x=>x.id!==tripId); setTrips(trips);
+  closeModal(); goHome();
+}
+
+/* ============================================================
+   MODAL + TOAST + UTIL
+   ============================================================ */
+function openModal(html){
+  closeModal();
+  const back=document.createElement("div");
+  back.className="modal-back"; back.id="modalBack";
+  back.onclick=(e)=>{ if(e.target===back) closeModal(); };
+  back.innerHTML=`<div class="modal">${html}</div>`;
+  document.body.appendChild(back);
+}
+function closeModal(){ const m=document.getElementById("modalBack"); if(m) m.remove(); }
+
+let toastTimer=null;
+function showToast(msg){
+  const old=document.getElementById("toast"); if(old)old.remove();
+  const t=document.createElement("div"); t.className="toast"; t.id="toast"; t.textContent=msg;
+  document.body.appendChild(t);
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>{ if(t)t.remove(); },2200);
+}
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+
+/* ============================================================
+   INIT
+   ============================================================ */
+getMaster(); // ensure seeded
+applySettings();
+render();
+</script>
+</body>
+</html>
