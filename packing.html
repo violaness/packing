@@ -548,7 +548,6 @@ function renderTrip(){
     </div>
     <div class="btn-row">
       <button class="btn ghost small" onclick="editTrip('${t.id}')">✎ Trip details</button>
-      <button class="btn ghost small" onclick="addTripItems('${t.id}')">＋ Add items</button>
       <button class="btn ${t.done?'bright':'ghost'} small" onclick="toggleDone('${t.id}')">${t.done?'✓ Completed':'Mark done'}</button>
     </div>
   </div>`;
@@ -597,7 +596,7 @@ function renderTripByCategory(t){
   });
   if(order.length===0){
     return `<div class="empty"><div class="big">📝</div><div>No items yet.</div>
-      <div class="muted" style="margin-top:6px">Tap ＋ Add items to choose from your master list.</div></div>`;
+      <div class="muted" style="margin-top:6px">Tap the ＋ button to choose from your master list.</div></div>`;
   }
   let html = "";
   order.forEach(catName=>{
