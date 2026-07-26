@@ -203,6 +203,9 @@
     display:flex;align-items:center;gap:10px;
     padding:10px 8px;border-radius:10px;
     min-height:50px;
+    touch-action:manipulation;
+    -webkit-user-select:none;user-select:none;
+    -webkit-touch-callout:none;
   }
   .item:active{background:var(--paper-warm);}
   .item .state{
@@ -622,13 +625,17 @@ function renderTripFiltered(t, filter){
 }
 
 function tripItemHTML(tripId,i){
-  return `<div class="item ${i.state==='packed'?'packed':''}" id="it-${i.id}">
-    <button class="state" onclick="cycleState('${tripId}','${i.id}',event)">${STATE_ICON[i.state]}</button>
-    <div class="txt" onclick="cycleState('${tripId}','${i.id}',event)">
+  return `<div class="item ${i.state==='packed'?'packed':''}" id="it-${i.id}"
+      onpointerdown="itemPointerDown(event,'${tripId}','${i.id}')"
+      onpointerup="itemPointerUp(event,'${tripId}','${i.id}')"
+      onpointercancel="itemPointerCancel(event)"
+      onpointerleave="itemPointerCancel(event)">
+    <button class="state">${STATE_ICON[i.state]}</button>
+    <div class="txt">
       <div class="nm">${esc(i.name)}</div>
     </div>
     ${i.qty?`<span class="qty">× ${i.qty}</span>`:''}
-    <button class="kebab" onclick="itemMenu('${tripId}','${i.id}')">⋮</button>
+    <button class="kebab" onpointerdown="event.stopPropagation()" onclick="itemMenu('${tripId}','${i.id}')">⋮</button>
   </div>`;
 }
 
@@ -668,6 +675,50 @@ function renderLastMinute(t){
 }
 
 /* ---------- Trip item actions ---------- */
+let _holdTimer=null, _holdFired=false, _holdId=null;
+
+function itemPointerDown(e,tripId,itemId){
+  // only respond to the primary pointer/left button
+  if(e.button && e.button!==0) return;
+  _holdFired=false; _holdId=itemId;
+  clearTimeout(_holdTimer);
+  _holdTimer=setTimeout(()=>{
+    _holdFired=true;
+    setItemState(tripId,itemId,"packed");
+  }, 800);
+}
+function itemPointerUp(e,tripId,itemId){
+  clearTimeout(_holdTimer);
+  if(_holdFired && _holdId===itemId){
+    // the hold already set it packed — reconcile the rest of the UI now
+    _holdFired=false; _holdId=null;
+    render();
+    return;
+  }
+  _holdId=null;
+  cycleState(tripId,itemId);
+}
+function itemPointerCancel(e){
+  clearTimeout(_holdTimer);
+  if(_holdFired){ _holdFired=false; _holdId=null; render(); return; }
+  _holdFired=false; _holdId=null;
+}
+
+function setItemState(tripId,itemId,state){
+  const trips=getTrips();
+  const it=trips.find(x=>x.id===tripId).items.find(i=>i.id===itemId);
+  it.state=state;
+  setTrips(trips);
+  // Update just this row in place — a full render() mid-hold can drop the
+  // pointer element on iOS. We reconcile with a full render on pointerup.
+  const row=document.getElementById("it-"+itemId);
+  if(row){
+    const el=row.querySelector(".state");
+    if(el){ el.textContent=STATE_ICON[state]; el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); }
+    row.classList.toggle("packed", state==="packed");
+  }
+}
+
 function cycleState(tripId,itemId,e){
   if(e) e.stopPropagation();
   const trips = getTrips();
@@ -929,7 +980,7 @@ function tripFormHTML(t, heading){
     </div>
     <label class="field"><span class="lab">Notes</span>
       <textarea id="tNotes" placeholder="Anything to remember">${esc(t.notes||'')}</textarea></label>
-    <button class="btn green wide" onclick="saveTripForm()">${t.id?'Save changes':'Next: choose items'}</button>
+    <button class="btn green wide" onclick="saveTripForm()">${t._isDuplicate?'Create trip':(t.id?'Save changes':'Next: choose items')}</button>
   `;
 }
 function saveTripForm(){
@@ -944,7 +995,14 @@ function saveTripForm(){
     notes: document.getElementById("tNotes").value.trim()
   };
   const trips = getTrips();
-  if(d.editId){
+  if(d.duplicate){
+    // duplicated trip: items already chosen, just apply the new details
+    const copy = d.duplicate;
+    delete copy._isDuplicate;
+    Object.assign(copy, data);
+    trips.unshift(copy); setTrips(trips);
+    window._tripDraft=null; closeModal(); openTrip(copy.id);
+  } else if(d.editId){
     const t = trips.find(x=>x.id===d.editId);
     Object.assign(t, data);
     setTrips(trips); closeModal(); render();
@@ -1194,11 +1252,16 @@ function newTemplate(){
 function duplicateTrip(tripId){
   const t=getTrips().find(x=>x.id===tripId);
   const copy=JSON.parse(JSON.stringify(t));
-  copy.id=uid(); copy.name=t.name+" (copy)"; copy.done=false; copy.created=Date.now();
-  copy.items.forEach(i=>{ i.id=uid(); i.state="none"; });
+  copy.id=uid(); copy.done=false; copy.created=Date.now();
+  copy.items.forEach(i=>{ i.id=uid(); i.state="none"; });   // fresh unpacked ticks
   (copy.lastMinute||[]).forEach(l=>{ l.id=uid(); l.done=false; });
-  const trips=getTrips(); trips.unshift(copy); setTrips(trips);
-  closeModal(); openTrip(copy.id);
+  // clear dates so you set new ones on the form
+  copy.startDate=""; copy.endDate=""; copy.days="";
+  closeModal();
+  // pre-fill the form with everything except dates; items ride along
+  copy._isDuplicate=true;
+  openModal(tripFormHTML(copy, "Duplicate trip"));
+  window._tripDraft = {duplicate:copy};
 }
 
 /* ============================================================
