@@ -650,7 +650,7 @@ function renderLastMinute(t){
   let html = `<div class="card">
     <div style="font-size:1.05em;margin-bottom:6px">⏰ Before you leave</div>
     <div class="muted" style="font-size:.85em;margin-bottom:10px">
-      Grab-and-go things you can't pack until the last moment.</div>`;
+      Last-minute grab-and-go items, plus checks around the house.</div>`;
   if(lm.length===0){
     html += `<div class="muted" style="padding:10px 0">Nothing added yet.</div>`;
   } else {
@@ -664,17 +664,23 @@ function renderLastMinute(t){
     });
   }
   html += `<div class="add-inline">
-      <input type="text" id="lastInput" placeholder="Add a last-minute item"
+      <input type="text" id="lastInput" placeholder="Add an item or a check"
         onkeydown="if(event.key==='Enter')addLast('${t.id}')">
       <button class="btn small" onclick="addLast('${t.id}')">Add</button>
     </div>`;
-  // suggestions
-  const suggested = ["Phone","Phone charger","Keys","Wallet","Glasses","Today's medication","Toothbrush","Travel mug"];
+  // suggestions, in two groups
+  const grabItems  = ["Phone","Phone charger","Keys","Wallet","Glasses","Today's medication","Toothbrush","Travel mug"];
+  const houseChecks= ["Lock the doors","Shut all windows","Unplug the straighteners","Turn off the oven","Heating off","Lights off","Empty the bins","Fridge — check for perishables","Water the plants","Set the alarm"];
   const existing = lm.map(x=>x.name.toLowerCase());
-  const toShow = suggested.filter(s=>!existing.includes(s.toLowerCase()));
-  if(toShow.length){
-    html += `<div class="muted" style="font-size:.82em;margin:10px 0 6px">Common ones — tap to add:</div>
-      <div class="chips">${toShow.map(s=>`<button class="chip" onclick="addLastNamed('${t.id}','${esc(s)}')">＋ ${esc(s)}</button>`).join('')}</div>`;
+  const grabShow  = grabItems.filter(s=>!existing.includes(s.toLowerCase()));
+  const houseShow = houseChecks.filter(s=>!existing.includes(s.toLowerCase()));
+  if(grabShow.length){
+    html += `<div class="muted" style="font-size:.82em;margin:12px 0 6px">Grab-and-go — tap to add:</div>
+      <div class="chips">${grabShow.map(s=>`<button class="chip" onclick="addLastNamed('${t.id}','${esc(s)}')">＋ ${esc(s)}</button>`).join('')}</div>`;
+  }
+  if(houseShow.length){
+    html += `<div class="muted" style="font-size:.82em;margin:12px 0 6px">🏠 House checks — tap to add:</div>
+      <div class="chips">${houseShow.map(s=>`<button class="chip" onclick="addLastNamed('${t.id}','${esc(s)}')">＋ ${esc(s)}</button>`).join('')}</div>`;
   }
   html += `</div>`;
   return html;
