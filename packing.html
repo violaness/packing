@@ -749,8 +749,26 @@ function toggleCat(tripId,catName){
   const trips=getTrips(); const t=trips.find(x=>x.id===tripId);
   t.collapsed = t.collapsed || [];
   const i = t.collapsed.indexOf(catName);
-  if(i>=0) t.collapsed.splice(i,1); else t.collapsed.push(catName);
-  setTrips(trips); render();
+  if(i>=0){
+    // already collapsed -> always allow opening (to double-check or add items)
+    t.collapsed.splice(i,1);
+    setTrips(trips); render();
+    return;
+  }
+  // about to collapse -> only allow freely if every item is packed (true done)
+  const catItems = t.items.filter(x=>x.cat===catName);
+  const allPacked = catItems.length>0 && catItems.every(x=>x.state==="packed");
+  const doCollapse=()=>{
+    const tt=getTrips(); const trip=tt.find(x=>x.id===tripId);
+    trip.collapsed = trip.collapsed || [];
+    if(!trip.collapsed.includes(catName)) trip.collapsed.push(catName);
+    setTrips(tt); render();
+  };
+  if(allPacked){
+    doCollapse();
+  } else {
+    askConfirm("Are you sure, still things to pack?", doCollapse, "Collapse");
+  }
 }
 
 function itemMenu(tripId,itemId){
