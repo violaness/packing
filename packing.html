@@ -433,6 +433,11 @@ function render(){
     title.textContent = "Master list";
     fab.style.display = "flex"; fab.textContent = "+";
     app.innerHTML = renderMaster();
+  } else if(view === "archive"){
+    back.style.display = "block";
+    title.textContent = "Archive";
+    fab.style.display = "none";
+    app.innerHTML = renderArchive();
   }
 }
 
@@ -450,23 +455,43 @@ function renderHome(){
     <button class="btn ghost small" onclick="openTemplatePicker()">▦ From template</button>
   </div>`;
 
-  if(trips.length === 0){
+  const active = trips.filter(t=>!t.done);
+  const archived = trips.filter(t=>t.done);
+
+  if(archived.length){
+    html += `<button class="btn ghost small" style="margin-bottom:14px"
+      onclick="openArchive()">📦 Archive (${archived.length})</button>`;
+  }
+
+  if(active.length === 0){
     html += `<div class="empty">
       <div class="big">🧳</div>
       <div>No trips yet.</div>
       <div class="muted" style="margin-top:6px">Tap + to plan your first trip.</div>
     </div>`;
   } else {
-    // active first, done last
-    const active = trips.filter(t=>!t.done);
-    const done = trips.filter(t=>t.done);
-    if(active.length){
-      active.forEach(t => html += tripCardHTML(t));
-    }
-    if(done.length){
-      html += `<div class="section-title muted">Completed</div>`;
-      done.forEach(t => html += tripCardHTML(t));
-    }
+    active.forEach(t => html += tripCardHTML(t));
+  }
+  html += `</div>`;
+  return html;
+}
+
+/* ---------- Archive view ---------- */
+function openArchive(){ view="archive"; render(); }
+
+function renderArchive(){
+  const archived = getTrips().filter(t=>t.done);
+  let html = `<div class="wrap">`;
+  if(archived.length === 0){
+    html += `<div class="empty">
+      <div class="big">📦</div>
+      <div>Nothing archived.</div>
+      <div class="muted" style="margin-top:6px">Finished trips move here.</div>
+    </div>`;
+  } else {
+    html += `<div class="muted" style="font-size:.85em;margin-bottom:12px">
+      Finished trips. Tap to look through, or restore one back to the home screen.</div>`;
+    archived.forEach(t => html += tripCardHTML(t));
   }
   html += `</div>`;
   return html;
@@ -548,7 +573,7 @@ function renderTrip(){
     </div>
     <div class="btn-row">
       <button class="btn ghost small" onclick="editTrip('${t.id}')">✎ Trip details</button>
-      <button class="btn ${t.done?'bright':'ghost'} small" onclick="toggleDone('${t.id}')">${t.done?'✓ Completed':'Mark done'}</button>
+      <button class="btn ${t.done?'bright':'ghost'} small" onclick="toggleDone('${t.id}')">${t.done?'↩ Restore to home':'✓ Mark done'}</button>
     </div>
   </div>`;
 
@@ -846,7 +871,11 @@ function saveLast(tripId,id){
 /* ---------- Trip done ---------- */
 function toggleDone(tripId){
   const trips=getTrips(); const t=trips.find(x=>x.id===tripId);
-  t.done=!t.done; setTrips(trips); render();
+  t.done=!t.done; setTrips(trips);
+  // done -> trip leaves the home screen for the archive; restore -> back home
+  if(t.done){ view="archive"; currentTripId=null; }
+  else { view="home"; currentTripId=null; }
+  render();
 }
 
 /* ============================================================
@@ -1335,7 +1364,14 @@ function openMenu(){
   const trips=getTrips();
   let tripDel="";
   if(view==="trip" && currentTripId){
-    tripDel=`<button class="btn ghost wide" style="margin-bottom:10px;justify-content:flex-start"
+    const ct=trips.find(x=>x.id===currentTripId);
+    const archiveBtn = ct && ct.done
+      ? `<button class="btn ghost wide" style="margin-bottom:10px;justify-content:flex-start"
+          onclick="closeModal();toggleDone('${currentTripId}')">↩ Restore to home</button>`
+      : `<button class="btn ghost wide" style="margin-bottom:10px;justify-content:flex-start"
+          onclick="closeModal();toggleDone('${currentTripId}')">📦 Archive this trip</button>`;
+    tripDel=`${archiveBtn}
+      <button class="btn ghost wide" style="margin-bottom:10px;justify-content:flex-start"
       onclick="deleteTrip('${currentTripId}')">🗑 Delete this trip</button>`;
   }
   openModal(`
@@ -1387,9 +1423,13 @@ function doRestore(e){
 }
 function deleteTrip(tripId){
   const t=getTrips().find(x=>x.id===tripId);
+  const wasArchived = t && t.done;
   askConfirm(`Delete "${t.name}"? This can't be undone.`, ()=>{
     setTrips(getTrips().filter(x=>x.id!==tripId));
-    closeModal(); goHome();
+    closeModal();
+    // if we deleted an archived trip and the archive still has some, stay there
+    if(wasArchived && getTrips().some(x=>x.done)){ view="archive"; currentTripId=null; render(); }
+    else goHome();
   });
 }
 
